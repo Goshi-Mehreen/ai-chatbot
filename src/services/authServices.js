@@ -1,9 +1,15 @@
 
-import { signInAnonymously } from "firebase/auth";
+import {
+  signInAnonymously,
+  GoogleAuthProvider,
+  signInWithPopup,
+} from "firebase/auth";
+
 import { auth } from "../firebase";
 
 let loginPromise = null;
 
+// Anonymous Login
 export const loginUser = async () => {
   if (auth.currentUser) {
     return auth.currentUser;
@@ -23,4 +29,12 @@ export const loginUser = async () => {
   }
 
   return loginPromise;
+};
+
+// Google Login
+const googleProvider = new GoogleAuthProvider();
+
+export const loginWithGoogle = async () => {
+  const result = await signInWithPopup(auth, googleProvider);
+  return result.user;
 };

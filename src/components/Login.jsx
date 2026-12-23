@@ -1,5 +1,13 @@
+
 import { useState } from "react";
-import { Bot, Mail, Lock, Eye, EyeOff, ArrowRight } from "lucide-react";
+import {
+  Bot,
+  Mail,
+  Lock,
+  Eye,
+  EyeOff,
+  ArrowRight,
+} from "lucide-react";
 
 import {
   signInWithEmailAndPassword,
@@ -8,6 +16,7 @@ import {
 } from "firebase/auth";
 
 import { auth } from "../firebase";
+import { loginWithGoogle } from "../services/authServices";
 
 const Login = ({ onAuthSuccess }) => {
   const [isSignup, setIsSignup] = useState(false);
@@ -17,9 +26,11 @@ const Login = ({ onAuthSuccess }) => {
   const [password, setPassword] = useState("");
 
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
+  // Email Login / Signup
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -31,9 +42,17 @@ const Login = ({ onAuthSuccess }) => {
       let result;
 
       if (isSignup) {
-        result = await createUserWithEmailAndPassword(auth, email, password);
+        result = await createUserWithEmailAndPassword(
+          auth,
+          email,
+          password
+        );
       } else {
-        result = await signInWithEmailAndPassword(auth, email, password);
+        result = await signInWithEmailAndPassword(
+          auth,
+          email,
+          password
+        );
       }
 
       onAuthSuccess?.(result.user);
@@ -44,6 +63,24 @@ const Login = ({ onAuthSuccess }) => {
     }
   };
 
+  // Google Login
+  const handleGoogleLogin = async () => {
+    setError("");
+    setSuccess("");
+    setGoogleLoading(true);
+
+    try {
+      const user = await loginWithGoogle();
+      onAuthSuccess?.(user);
+    } catch (err) {
+      console.log("Google Login Error:", err);
+      setError(err.message);
+    } finally {
+      setGoogleLoading(false);
+    }
+  };
+
+  // Forgot Password
   const handleForgotPassword = async () => {
     if (!email) {
       setError("Please enter your email first.");
@@ -55,8 +92,7 @@ const Login = ({ onAuthSuccess }) => {
       setSuccess("Password reset email sent!");
       setError("");
     } catch (err) {
-      console.log("Firebase Error Code:", err.code);
-      console.log("Firebase Error Message:", err.message);
+      console.log("Firebase Error:", err);
       setError(err.message);
     }
   };
@@ -64,6 +100,7 @@ const Login = ({ onAuthSuccess }) => {
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#0b0d12] px-4 py-8">
       <div className="w-full max-w-md bg-[#111318] border border-white/10 rounded-3xl p-8 shadow-2xl">
+
         {/* Logo */}
         <div className="flex justify-center mb-7">
           <div className="flex items-center gap-3">
@@ -90,8 +127,30 @@ const Login = ({ onAuthSuccess }) => {
           </p>
         </div>
 
-        {/* Form */}
+        {/* Google Login */}
+        <button
+          type="button"
+          onClick={handleGoogleLogin}
+          disabled={googleLoading || loading}
+          className="w-full flex items-center justify-center gap-3 bg-white hover:bg-gray-100 disabled:opacity-50 text-gray-800 font-semibold py-3 rounded-xl transition"
+        >
+          <span className="text-xl font-bold text-blue-600">G</span>
+
+          {googleLoading
+            ? "Connecting..."
+            : "Continue with Google"}
+        </button>
+
+        {/* Divider */}
+        <div className="flex items-center gap-4 my-6">
+          <div className="flex-1 h-px bg-white/10"></div>
+          <span className="text-gray-500 text-xs">OR CONTINUE WITH EMAIL</span>
+          <div className="flex-1 h-px bg-white/10"></div>
+        </div>
+
+        {/* Email Form */}
         <form onSubmit={handleSubmit} className="space-y-5">
+
           {/* Email */}
           <div>
             <label className="text-sm text-gray-300 mb-2 block">
@@ -105,7 +164,7 @@ const Login = ({ onAuthSuccess }) => {
                 type="email"
                 required
                 value={email}
-                autoComplete={isSignup ? "new-password" : "current-password"}
+                autoComplete="email"
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="Enter your email"
                 className="w-full py-3 bg-transparent outline-none text-white text-sm placeholder:text-gray-500"
@@ -115,7 +174,9 @@ const Login = ({ onAuthSuccess }) => {
 
           {/* Password */}
           <div>
-            <label className="text-sm text-gray-300 mb-2 block">Password</label>
+            <label className="text-sm text-gray-300 mb-2 block">
+              Password
+            </label>
 
             <div className="flex items-center gap-3 bg-[#1c1f26] border border-white/10 rounded-xl px-4">
               <Lock size={19} className="text-gray-500" />
@@ -155,14 +216,22 @@ const Login = ({ onAuthSuccess }) => {
           )}
 
           {/* Messages */}
-          {error && <p className="text-red-400 text-sm break-words">{error}</p>}
+          {error && (
+            <p className="text-red-400 text-sm break-words">
+              {error}
+            </p>
+          )}
 
-          {success && <p className="text-green-400 text-sm">{success}</p>}
+          {success && (
+            <p className="text-green-400 text-sm">
+              {success}
+            </p>
+          )}
 
           {/* Submit */}
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || googleLoading}
             className="w-full flex items-center justify-center gap-2 bg-violet-600 hover:bg-violet-700 disabled:opacity-50 text-white font-semibold py-3 rounded-xl transition"
           >
             {loading
@@ -177,9 +246,12 @@ const Login = ({ onAuthSuccess }) => {
 
         {/* Switch Login / Signup */}
         <div className="mt-7 text-center text-sm text-gray-400">
-          {isSignup ? "Already have an account?" : "Don't have an account?"}
+          {isSignup
+            ? "Already have an account?"
+            : "Don't have an account?"}
 
           <button
+            type="button"
             onClick={() => {
               setIsSignup(!isSignup);
               setError("");
