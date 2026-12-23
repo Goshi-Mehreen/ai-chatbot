@@ -1,13 +1,5 @@
-
 import { useState } from "react";
-import {
-  Bot,
-  Mail,
-  Lock,
-  Eye,
-  EyeOff,
-  ArrowRight,
-} from "lucide-react";
+import { Bot, Mail, Lock, Eye, EyeOff, ArrowRight } from "lucide-react";
 
 import {
   signInWithEmailAndPassword,
@@ -39,17 +31,9 @@ const Login = ({ onAuthSuccess }) => {
       let result;
 
       if (isSignup) {
-        result = await createUserWithEmailAndPassword(
-          auth,
-          email,
-          password
-        );
+        result = await createUserWithEmailAndPassword(auth, email, password);
       } else {
-        result = await signInWithEmailAndPassword(
-          auth,
-          email,
-          password
-        );
+        result = await signInWithEmailAndPassword(auth, email, password);
       }
 
       onAuthSuccess?.(result.user);
@@ -70,18 +54,16 @@ const Login = ({ onAuthSuccess }) => {
       await sendPasswordResetEmail(auth, email);
       setSuccess("Password reset email sent!");
       setError("");
-    }  catch (err) {
-  console.log("Firebase Error Code:", err.code);
-  console.log("Firebase Error Message:", err.message);
-  setError(err.message);
-}
+    } catch (err) {
+      console.log("Firebase Error Code:", err.code);
+      console.log("Firebase Error Message:", err.message);
+      setError(err.message);
+    }
   };
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#0b0d12] px-4 py-8">
-
       <div className="w-full max-w-md bg-[#111318] border border-white/10 rounded-3xl p-8 shadow-2xl">
-
         {/* Logo */}
         <div className="flex justify-center mb-7">
           <div className="flex items-center gap-3">
@@ -110,7 +92,6 @@ const Login = ({ onAuthSuccess }) => {
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-5">
-
           {/* Email */}
           <div>
             <label className="text-sm text-gray-300 mb-2 block">
@@ -134,9 +115,7 @@ const Login = ({ onAuthSuccess }) => {
 
           {/* Password */}
           <div>
-            <label className="text-sm text-gray-300 mb-2 block">
-              Password
-            </label>
+            <label className="text-sm text-gray-300 mb-2 block">Password</label>
 
             <div className="flex items-center gap-3 bg-[#1c1f26] border border-white/10 rounded-xl px-4">
               <Lock size={19} className="text-gray-500" />
@@ -157,11 +136,7 @@ const Login = ({ onAuthSuccess }) => {
                 onClick={() => setShowPassword(!showPassword)}
                 className="text-gray-500 hover:text-white"
               >
-                {showPassword ? (
-                  <EyeOff size={19} />
-                ) : (
-                  <Eye size={19} />
-                )}
+                {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
               </button>
             </div>
           </div>
@@ -180,17 +155,9 @@ const Login = ({ onAuthSuccess }) => {
           )}
 
           {/* Messages */}
-          {error && (
-            <p className="text-red-400 text-sm break-words">
-              {error}
-            </p>
-          )}
+          {error && <p className="text-red-400 text-sm break-words">{error}</p>}
 
-          {success && (
-            <p className="text-green-400 text-sm">
-              {success}
-            </p>
-          )}
+          {success && <p className="text-green-400 text-sm">{success}</p>}
 
           {/* Submit */}
           <button
@@ -210,9 +177,7 @@ const Login = ({ onAuthSuccess }) => {
 
         {/* Switch Login / Signup */}
         <div className="mt-7 text-center text-sm text-gray-400">
-          {isSignup
-            ? "Already have an account?"
-            : "Don't have an account?"}
+          {isSignup ? "Already have an account?" : "Don't have an account?"}
 
           <button
             onClick={() => {
@@ -229,7 +194,6 @@ const Login = ({ onAuthSuccess }) => {
         <p className="text-center text-gray-600 text-xs mt-8">
           © 2026 NovaAI. All rights reserved.
         </p>
-
       </div>
     </div>
   );

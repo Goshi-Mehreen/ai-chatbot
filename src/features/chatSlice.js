@@ -1,4 +1,3 @@
-
 import { createSlice } from "@reduxjs/toolkit";
 
 const initialState = {
@@ -28,7 +27,7 @@ const chatSlice = createSlice({
 
     addMessage: (state, action) => {
       const chat = state.chats.find(
-        (item) => item.id === action.payload.chatId
+        (item) => item.id === action.payload.chatId,
       );
 
       if (chat) {
@@ -49,15 +48,13 @@ const chatSlice = createSlice({
     },
 
     setChats: (state, action) => {
-  state.chats = action.payload;
-  state.activeChatId = action.payload[0]?.id || null;
-},
+      state.chats = action.payload;
+      state.activeChatId = action.payload[0]?.id || null;
+    },
 
     // Delete individual chat from Redux
     removeChat: (state, action) => {
-      state.chats = state.chats.filter(
-        (chat) => chat.id !== action.payload
-      );
+      state.chats = state.chats.filter((chat) => chat.id !== action.payload);
 
       if (state.activeChatId === action.payload) {
         state.activeChatId = null;

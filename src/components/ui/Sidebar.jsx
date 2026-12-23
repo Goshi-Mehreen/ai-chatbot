@@ -1,4 +1,3 @@
-
 import {
   Plus,
   MessageSquare,
@@ -31,9 +30,7 @@ const Sidebar = () => {
 
   const chats = useSelector((state) => state.chat.chats);
 
-  const activeChatId = useSelector(
-    (state) => state.chat.activeChatId
-  );
+  const activeChatId = useSelector((state) => state.chat.activeChatId);
 
   const handleNewChat = () => {
     dispatch(createNewChat({ id: crypto.randomUUID() }));
@@ -42,7 +39,7 @@ const Sidebar = () => {
   // Delete individual chat
   const handleDeleteChat = async (chatId) => {
     const confirmDelete = window.confirm(
-      "Are you sure you want to delete this chat?"
+      "Are you sure you want to delete this chat?",
     );
 
     if (!confirmDelete) return;
@@ -61,7 +58,7 @@ const Sidebar = () => {
   // Delete all chats
   const handleClearHistory = async () => {
     const confirmClear = window.confirm(
-      "Are you sure you want to delete all chats?"
+      "Are you sure you want to delete all chats?",
     );
 
     if (!confirmClear) return;
@@ -81,7 +78,6 @@ const Sidebar = () => {
 
   return (
     <aside className="w-72 h-screen shrink-0 bg-[#111318] text-white flex flex-col border-r border-white/10 overflow-hidden">
-
       {/* Logo */}
       <div className="flex items-center justify-between p-5 shrink-0">
         <div className="flex items-center gap-3">
@@ -160,7 +156,6 @@ const Sidebar = () => {
 
       {/* Bottom Section */}
       <div className="shrink-0 p-4 border-t border-white/10 space-y-2">
-
         <button className="flex items-center gap-3 text-gray-400 hover:text-white w-full p-3 rounded-lg hover:bg-[#242731]">
           <Settings size={19} />
           <span className="text-sm">Settings</span>

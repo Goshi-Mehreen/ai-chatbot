@@ -14,9 +14,8 @@ const firebaseConfig = {
   storageBucket: "novaai-web.firebasestorage.app",
   messagingSenderId: "1093122800766",
   appId: "1:1093122800766:web:d40f29be97900bc2adec2f",
-  measurementId: "G-F0N53HZEQ3"
+  measurementId: "G-F0N53HZEQ3",
 };
-
 
 // Firebase initialize
 const app = initializeApp(firebaseConfig);

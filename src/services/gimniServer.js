@@ -1,4 +1,3 @@
-
 const GROQ_API_KEY = import.meta.env.VITE_GROQ_API_KEY;
 
 export const sendMessageToGemini = async (conversation) => {
@@ -15,12 +14,13 @@ export const sendMessageToGemini = async (conversation) => {
         messages: [
           {
             role: "system",
-            content: "You are NovaAI, a helpful AI assistant. Remember and use the conversation context when answering.",
+            content:
+              "You are NovaAI, a helpful AI assistant. Remember and use the conversation context when answering.",
           },
           ...conversation,
         ],
       }),
-    }
+    },
   );
 
   const data = await response.json();
