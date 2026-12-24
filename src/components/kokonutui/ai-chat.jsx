@@ -17,10 +17,17 @@ import {
   RotateCcw,
   ThumbsDown,
   ThumbsUp,
+  Mic,
+  MicOff,
 } from "lucide-react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import {
+  startAudioRecording,
+  stopAudioRecording,
+  transcribeAudio,
+} from "@/services/speechService";
 
 const EASE_OUT = [0.23, 1, 0.32, 1];
 const AT_BOTTOM = 8;
@@ -774,8 +781,46 @@ function Composer({
   onStop
 }) {
   const [value, setValue] = useState(initial);
+  const [listening, setListening] = useState(false);
+  const recordingRef = useRef(null);
   const ref = useRef(null);
   const canSend = value.trim().length > 0 && !responding;
+
+  const handleMicClick = async () => {
+    // If recording is active, stop it and send the audio to Groq Whisper.
+    if (listening) {
+      setListening(false);
+
+      try {
+        const audioBlob = await stopAudioRecording(recordingRef.current);
+        recordingRef.current = null;
+
+        const transcript = await transcribeAudio(audioBlob);
+
+        if (transcript) {
+          setValue((current) =>
+            current.trim()
+              ? `${current.trim()} ${transcript}`
+              : transcript
+          );
+        }
+      } catch (error) {
+        console.error("Voice input error:", error);
+        alert(error.message || "Voice transcription failed.");
+      }
+
+      return;
+    }
+
+    // Start microphone recording.
+    try {
+      recordingRef.current = await startAudioRecording();
+      setListening(true);
+    } catch (error) {
+      console.error("Microphone error:", error);
+      alert(error.message || "Could not access the microphone.");
+    }
+  };
 
   // Grow with the text, up to five lines, then scroll.
   // biome-ignore lint/correctness/useExhaustiveDependencies: re-measure when the text changes
@@ -827,6 +872,24 @@ function Composer({
             rows={1}
             value={value}
           />
+          <button
+            type="button"
+            onClick={handleMicClick}
+            aria-label={listening ? "Stop recording" : "Start recording"}
+            title={listening ? "Stop recording" : "Start voice input"}
+            className={cn(
+              "mb-1 flex size-8 shrink-0 items-center justify-center rounded-full transition-colors",
+              listening
+                ? "bg-red-500/10 text-red-500"
+                : "text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+            )}
+          >
+            {listening ? (
+              <MicOff className="size-4" />
+            ) : (
+              <Mic className="size-4" />
+            )}
+          </button>
           <span
             aria-hidden="true"
             className={cn(
