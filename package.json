@@ -24,6 +24,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-redux": "^9.3.1",
+    "react-voice-visualizer-react19": "^1.0.0",
     "shadcn": "^4.24.1",
     "tailwind-merge": "^3.7.3",
     "tailwindcss": "^4.3.5",
@@ -42,5 +43,9 @@
     "eslint-plugin-react-refresh": "^0.5.8",
     "globals": "^17.15.0",
     "vite": "^8.4.3"
+  },
+  "allowScripts": {
+    "@firebase/util@1.15.4": true,
+    "protobufjs@7.6.6": true
   }
 }

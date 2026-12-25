@@ -1,62 +1,95 @@
 
+let mediaRecorder = null;
+let mediaStream = null;
+let audioChunks = [];
 
+const pickSupportedMimeType = () => {
+  const types = [
+    "audio/webm;codecs=opus",
+    "audio/webm",
+    "audio/mp4",
+  ];
+
+  return types.find((type) =>
+    MediaRecorder.isTypeSupported(type)
+  ) || "";
+};
+
+// Start Recording
 export const startAudioRecording = async () => {
   if (!navigator.mediaDevices?.getUserMedia) {
     throw new Error("Microphone is not supported.");
   }
 
-  const stream = await navigator.mediaDevices.getUserMedia({
-    audio: {
-      echoCancellation: true,
-      noiseSuppression: false,
-      autoGainControl: true,
-    },
+  mediaStream = await navigator.mediaDevices.getUserMedia({
+    audio: true,
   });
 
-  const recorder = new MediaRecorder(stream);
-  const chunks = [];
+  audioChunks = [];
 
-  recorder.ondataavailable = (event) => {
-    console.log("New chunk size:", event.data.size);
+  const supportedType = pickSupportedMimeType();
 
-    if (event.data.size > 0) {
-      chunks.push(event.data);
-    }
-  };
+  mediaRecorder = new MediaRecorder(
+    mediaStream,
+    supportedType ? { mimeType: supportedType } : undefined
+  );
 
-  recorder.start(1000);
+ mediaRecorder.ondataavailable = (event) => {
+  console.log("Chunk received:", event.data.size);
 
-  return { recorder, stream, chunks };
+  if (event.data.size > 0) {
+    audioChunks.push(event.data);
+  }
 };
 
+  // Record complete audio instead of tiny chunks
+  mediaRecorder.start();
+console.log("Recording started:", mediaRecorder.state);
+console.log("Audio MIME:", mediaRecorder.mimeType);
+  return mediaRecorder;
+};
 
-export const stopAudioRecording = (recording) => {
+// Stop Recording
+export const stopAudioRecording = async () => {
   return new Promise((resolve, reject) => {
-    const { recorder, stream, chunks } = recording;
+    if (!mediaRecorder || mediaRecorder.state === "inactive") {
+      resolve(null);
+      return;
+    }
+
+    const recorder = mediaRecorder;
 
     recorder.onstop = () => {
-      const audioBlob = new Blob(chunks, {
+      const blob = new Blob(audioChunks, {
         type: recorder.mimeType || "audio/webm",
       });
 
-      stream.getTracks().forEach((track) => track.stop());
+      mediaStream?.getTracks().forEach((track) => track.stop());
 
-      console.log("Total chunks:", chunks.length);
-      console.log("Final audio size:", audioBlob.size);
+      audioChunks = [];
+      mediaRecorder = null;
+      mediaStream = null;
 
-      resolve(audioBlob);
+      console.log("Final Audio Size:", blob.size);
+      resolve(blob);
     };
 
-    recorder.onerror = () => {
-      stream.getTracks().forEach((track) => track.stop());
-      reject(new Error("Audio recording failed."));
+    recorder.onerror = (event) => {
+      reject(event.error || new Error("Recording failed."));
     };
 
     recorder.stop();
   });
 };
 
+// Remove repeated words
+const collapseRepeats = (text = "") => {
+  return text
+    .replace(/\b(\w+(?:\s+\w+){0,2})\b(?:\s+\1){2,}/gi, "$1")
+    .trim();
+};
 
+// Convert Audio to Text using Groq
 export const transcribeAudio = async (audioBlob) => {
   const apiKey = import.meta.env.VITE_GROQ_API_KEY;
 
@@ -64,20 +97,18 @@ export const transcribeAudio = async (audioBlob) => {
     throw new Error("Groq API key is missing.");
   }
 
-  if (!audioBlob || audioBlob.size === 0) {
-  throw new Error("Audio record nahi hui. Dobara try karo.");
-}
+  if (!audioBlob || audioBlob.size < 5000) {
+    throw new Error("Recording is too short. Please speak for a few seconds.");
+  }
 
-console.log("Audio size:", audioBlob.size);
-console.log("Audio type:", audioBlob.type);
+  const ext = audioBlob.type.includes("mp4") ? "mp4" : "webm";
+
   const formData = new FormData();
 
-  formData.append("file", audioBlob, "voice.webm");
+  formData.append("file", audioBlob, `voice.${ext}`);
   formData.append("model", "whisper-large-v3-turbo");
   formData.append("response_format", "json");
-
   formData.append("temperature", "0");
-  
 
   const response = await fetch(
     "https://api.groq.com/openai/v1/audio/transcriptions",
@@ -93,10 +124,10 @@ console.log("Audio type:", audioBlob.type);
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(data.error?.message || "Transcription failed.");
+    throw new Error(
+      data.error?.message || "Transcription failed."
+    );
   }
 
-  console.log("Groq transcription:", data.text);
-
-  return data.text;
+  return collapseRepeats(data.text || "");
 };

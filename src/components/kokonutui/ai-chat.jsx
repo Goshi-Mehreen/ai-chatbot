@@ -782,19 +782,20 @@ function Composer({
 }) {
   const [value, setValue] = useState(initial);
   const [listening, setListening] = useState(false);
+  const [transcribing, setTranscribing] = useState(false);
   const recordingRef = useRef(null);
   const ref = useRef(null);
-  const canSend = value.trim().length > 0 && !responding;
+  const canSend = value.trim().length > 0 && !responding && !transcribing;
 
   const handleMicClick = async () => {
-    // If recording is active, stop it and send the audio to Groq Whisper.
+    if (transcribing || responding) return;
+
     if (listening) {
       setListening(false);
+      setTranscribing(true);
 
       try {
-        const audioBlob = await stopAudioRecording(recordingRef.current);
-        recordingRef.current = null;
-
+        const audioBlob = await stopAudioRecording();
         const transcript = await transcribeAudio(audioBlob);
 
         if (transcript) {
@@ -807,12 +808,13 @@ function Composer({
       } catch (error) {
         console.error("Voice input error:", error);
         alert(error.message || "Voice transcription failed.");
+      } finally {
+        recordingRef.current = null;
+        setTranscribing(false);
       }
-
       return;
     }
 
-    // Start microphone recording.
     try {
       recordingRef.current = await startAudioRecording();
       setListening(true);
@@ -867,7 +869,7 @@ function Composer({
             className="min-h-8 flex-1 resize-none bg-transparent py-[5px] text-[16px] text-zinc-900 leading-[22px] caret-indigo-500 outline-hidden placeholder:text-zinc-400 sm:text-[14px] dark:text-zinc-100 dark:placeholder:text-zinc-500"
             onChange={(e) => setValue(e.target.value)}
             onKeyDown={onKeyDown}
-            placeholder={placeholder}
+            placeholder={transcribing ? "Transcribing..." : placeholder}
             ref={ref}
             rows={1}
             value={value}
@@ -875,10 +877,17 @@ function Composer({
           <button
             type="button"
             onClick={handleMicClick}
+            disabled={responding || transcribing}
             aria-label={listening ? "Stop recording" : "Start recording"}
-            title={listening ? "Stop recording" : "Start voice input"}
+            title={
+              transcribing
+                ? "Transcribing..."
+                : listening
+                  ? "Stop recording"
+                  : "Start voice input"
+            }
             className={cn(
-              "mb-1 flex size-8 shrink-0 items-center justify-center rounded-full transition-colors",
+              "mb-1 flex size-8 shrink-0 items-center justify-center rounded-full transition-colors disabled:opacity-40",
               listening
                 ? "bg-red-500/10 text-red-500"
                 : "text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
